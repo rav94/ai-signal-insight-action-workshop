@@ -41,6 +41,10 @@ Parameters:
       - "true"
       - "false"
     Description: Force invalid mock model output for validation-failure demos.
+  GuardrailPolicyRevision:
+    Type: String
+    Default: "2"
+    Description: Increment whenever the Bedrock guardrail policy changes.
 
 Conditions:
   CreateBedrockGuardrail: !Equals [!Ref UseMockBedrock, "false"]
@@ -61,9 +65,10 @@ Resources:
     Condition: CreateBedrockGuardrail
     Properties:
       Name: !Sub "${AWS::StackName}-guardrail"
-      Description: Workshop guardrail for harmful content and basic PII handling.
+      Description: Workshop guardrail for harmful content and PII blocking.
       BlockedInputMessaging: Request blocked by workshop guardrail due to policy checks.
       BlockedOutputsMessaging: Response blocked by workshop guardrail due to policy checks.
+
       ContentPolicyConfig:
         FiltersConfig:
           - Type: HATE
@@ -78,22 +83,42 @@ Resources:
           - Type: MISCONDUCT
             InputStrength: MEDIUM
             OutputStrength: MEDIUM
+
       SensitiveInformationPolicyConfig:
         PiiEntitiesConfig:
           - Type: NAME
-            Action: ANONYMIZE
+            Action: BLOCK
+            InputEnabled: true
+            InputAction: BLOCK
+            OutputEnabled: true
+            OutputAction: BLOCK
+
           - Type: EMAIL
-            Action: ANONYMIZE
+            Action: BLOCK
+            InputEnabled: true
+            InputAction: BLOCK
+            OutputEnabled: true
+            OutputAction: BLOCK
+
           - Type: PHONE
-            Action: ANONYMIZE
+            Action: BLOCK
+            InputEnabled: true
+            InputAction: BLOCK
+            OutputEnabled: true
+            OutputAction: BLOCK
+
           - Type: ADDRESS
-            Action: ANONYMIZE
+            Action: BLOCK
+            InputEnabled: true
+            InputAction: BLOCK
+            OutputEnabled: true
+            OutputAction: BLOCK
 
   WorkshopBedrockGuardrailVersion:
     Type: AWS::Bedrock::GuardrailVersion
     Condition: CreateBedrockGuardrail
     Properties:
-      Description: Published workshop guardrail version for live Bedrock analysis.
+      Description: !Sub "Workshop guardrail policy revision ${GuardrailPolicyRevision}"
       GuardrailIdentifier: !GetAtt WorkshopBedrockGuardrail.GuardrailId
 
   RawComplaintsBucket:
